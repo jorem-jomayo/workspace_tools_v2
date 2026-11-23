@@ -87,7 +87,7 @@ async function processWorkbook(file, fieldFilters = {}) {
     const isHeader = rowIndex === range.s.r;
     const bank = String(cellValue(sheet, rowIndex, 32)).trim();
     const normalizedBank = bank.toLocaleLowerCase();
-    const matchesCampaign = campaign !== "pif" || normalizedBank.includes("pif");
+    const matchesCampaign = campaign !== "pif" || normalizedBank === "pif home loan";
     const matchesBank = selectedBank ? normalizedBank === selectedBank : !selectedBanks.size || selectedBanks.has(normalizedBank);
     if (!isHeader && (!matchesCampaign || !matchesBank)) {
       if ((rowIndex - range.s.r + 1) % 25000 === 0) {

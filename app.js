@@ -149,7 +149,7 @@ function formatGeneralNumber(value) {
   return Number.isInteger(number) ? String(number) : String(Number(number.toFixed(2)));
 }
 
-function formatDate(value, outputPattern) {
+function formatDate(value, outputPattern, offsetDays = 0) {
   const text = String(value ?? "").trim();
   if (!text) return "";
   let date;
@@ -163,6 +163,7 @@ function formatDate(value, outputPattern) {
     date = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
   }
   if (!Number.isFinite(date.getTime())) return "";
+  date.setDate(date.getDate() + offsetDays);
   const pad = (part) => String(part).padStart(2, "0");
   if (outputPattern === "DD-MM-YYYY") return `${pad(date.getDate())}-${pad(date.getMonth() + 1)}-${date.getFullYear()}`;
   return `${pad(date.getMonth() + 1)}/${pad(date.getDate())}/${date.getFullYear()}`;
@@ -952,6 +953,7 @@ const notificationFavicon = `data:image/svg+xml,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="background" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A7132B"/><stop offset="1" stop-color="#E31837"/></linearGradient></defs><rect width="64" height="64" rx="19" fill="url(#background)"/><rect x="14" y="24" width="36" height="25" rx="6" fill="#FFF0F0"/><path d="M25 24v-4a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v4" fill="none" stroke="#FFF0F0" stroke-linecap="round" stroke-width="4"/><path d="M14 34h36M28 34v5h8v-5" fill="none" stroke="#A7132B" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/><circle cx="45" cy="17" r="6" fill="#A7132B"/><path d="M45 14.5v5M42.5 17h5" stroke="#fff" stroke-linecap="round" stroke-width="1.8"/></svg>'
 )}`;
 let hasLoadedNotificationCount = false;
+let notificationCheckInProgress = false;
 let toolTransitionTimer;
 let activeTool = "vrp";
 
@@ -1003,6 +1005,8 @@ async function requestLocalNotificationApi(path) {
 }
 
 async function refreshLarkNotifications() {
+  if (notificationCheckInProgress) return;
+  notificationCheckInProgress = true;
   const refreshButton = document.getElementById("notification-refresh");
   refreshButton.disabled = true;
   notificationCount.textContent = "Checking…";
@@ -1036,6 +1040,7 @@ async function refreshLarkNotifications() {
     showNotificationStatus(error.message || "Could not check the Lark table.", "error");
   } finally {
     refreshButton.disabled = false;
+    notificationCheckInProgress = false;
   }
 }
 
@@ -1079,10 +1084,8 @@ document.addEventListener("keydown", (event) => {
 });
 
 window.setInterval(() => {
-  if (activeTool === "vrp" && document.visibilityState === "visible") {
-    refreshLarkNotifications();
-  }
-}, 60 * 1000);
+  refreshLarkNotifications();
+}, 30 * 1000);
 
 refreshLarkNotifications();
 

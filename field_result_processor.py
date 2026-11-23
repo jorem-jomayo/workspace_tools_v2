@@ -110,7 +110,7 @@ def process(source_path, output_dir, bank_filters=None):
             if (
                 not is_header
                 and (
-                    (campaign == "pif" and "pif" not in normalized_bank)
+                    (campaign == "pif" and normalized_bank != "pif home loan")
                     or (selected_bank and normalized_bank != selected_bank)
                     or (selected_banks and normalized_bank not in selected_banks)
                 )
