@@ -19,6 +19,7 @@ const TEMPLATE_FILE = "demand_letter_template.csv";
 const CMS_FILE = "cmd_id.xlsx";
 const AMOUNTS_FILE = "amounts.csv";
 const SPECIAL_MC2_BANKS = new Set(["CBS HOUSING LOAN", "SBC HOME LOAN"]);
+const CMS_ID_REQUIRED_MC2_BANK = "PIF HOME LOAN";
 const AREA_MAPPING = {
   ABRA: "NORTH LUZON", AURORA: "NORTH LUZON", BATAAN: "NORTH LUZON",
   BENGUET: "NORTH LUZON", BULACAN: "NORTH LUZON", CAGAYAN: "NORTH LUZON",
@@ -133,6 +134,10 @@ function findSourceValue(record, aliases) {
   const desired = new Set(aliases.map(normalizeHeader));
   const key = Object.keys(record).find((candidate) => desired.has(normalizeHeader(candidate)));
   return key === undefined ? "" : String(record[key] ?? "").trim();
+}
+
+function requiresCmsIdForBank(value) {
+  return String(value ?? "").trim().toUpperCase().replace(/\s+/g, " ") === CMS_ID_REQUIRED_MC2_BANK;
 }
 
 function findSourceValueOrColumn(record, aliases, columnIndex) {
@@ -276,29 +281,31 @@ function renderDownloads(target, items) {
   target.append(wrapper);
 }
 
-async function loadReferenceData() {
+async function loadReferenceData(requireCmsFile = true) {
   const [templateResponse, cmsResponse, amountsResponse] = await Promise.all([
     fetch(TEMPLATE_FILE),
-    fetch(CMS_FILE),
-    fetch(AMOUNTS_FILE)
+    requireCmsFile ? fetch(CMS_FILE) : Promise.resolve(null),
+    fetch(AMOUNTS_FILE).catch(() => null)
   ]);
-  for (const [response, filename] of [
-    [templateResponse, TEMPLATE_FILE], [cmsResponse, CMS_FILE], [amountsResponse, AMOUNTS_FILE]
-  ]) {
+  const requiredResponses = [[templateResponse, TEMPLATE_FILE]];
+  if (cmsResponse) requiredResponses.push([cmsResponse, CMS_FILE]);
+  for (const [response, filename] of requiredResponses) {
     if (!response.ok) throw new Error(`Could not load ${filename} (HTTP ${response.status}).`);
   }
   const templateHeaders = parseCsv(await templateResponse.text())[0];
   if (!templateHeaders?.length) throw new Error(`${TEMPLATE_FILE} is empty or invalid.`);
-  const cmsWorkbook = XLSX.read(await cmsResponse.arrayBuffer(), { type: "array", raw: false });
-  const cmsSheet = cmsWorkbook.Sheets[cmsWorkbook.SheetNames[0]];
-  const cmsRows = XLSX.utils.sheet_to_json(cmsSheet, { defval: "", raw: false });
+  const cmsWorkbook = cmsResponse
+    ? XLSX.read(await cmsResponse.arrayBuffer(), { type: "array", raw: false })
+    : null;
+  const cmsSheet = cmsWorkbook?.Sheets[cmsWorkbook.SheetNames[0]];
+  const cmsRows = cmsSheet ? XLSX.utils.sheet_to_json(cmsSheet, { defval: "", raw: false }) : [];
   const cmsMap = new Map();
   for (const row of cmsRows) {
     const code = findSourceValue(row, ["CH CODE", "CH_CODE", "CHCODE"]).toUpperCase();
     const id = findSourceValue(row, ["CMS ID", "CMS_ID"]);
     if (code && id) cmsMap.set(code, id);
   }
-  const amountRows = recordsFromRows(parseCsv(await amountsResponse.text()));
+  const amountRows = recordsFromRows(parseCsv(amountsResponse?.ok ? await amountsResponse.text() : ""));
   const amountOb = new Map();
   const amountDue = new Map();
   for (const row of amountRows) {
@@ -342,10 +349,13 @@ async function processVrp() {
     for (const row of sourceRowsFromSheet(workbook.Sheets[sheetName])) sources.push({ row, fileType: "OTS", sourceName: file.name });
   }
   if (!sources.length) throw new Error("No account rows were found in the selected file(s).");
-  const { templateHeaders, cmsMap, amountOb, amountDue } = await loadReferenceData();
   const refKey = Object.keys(sources[0].row).find((key) => ["REFCODE", "REFERENCECODE"].includes(normalizeHeader(key)));
   if (refs.length && !refKey) throw new Error("Reference code column was not found in the source data.");
   const filtered = refs.length ? sources.filter(({ row }) => refSet.has(String(row[refKey] ?? "").trim())) : sources;
+  const requiresCmsFile = version === "MC2" && filtered.some(({ row }) =>
+    requiresCmsIdForBank(findSourceValue(row, COLUMN_ALIASES.bank))
+  );
+  const { templateHeaders, cmsMap, amountOb, amountDue } = await loadReferenceData(requiresCmsFile);
   const outputRows = filtered.map(({ row, fileType, sourceName }) => {
     const result = Object.fromEntries(templateHeaders.map((header) => [header, ""]));
     for (const [target, aliases] of Object.entries(COLUMN_ALIASES)) {
@@ -367,8 +377,10 @@ async function processVrp() {
     if (!getOutput("account_no")) setOutput("account_no", "0");
     if (getOutput("address")) setOutput("address", cleanAddress(getOutput("address")));
     setOutput("outstanding_balance", formatGeneralNumber(getOutput("outstanding_balance") || amountOb.get(chCode) || "0"));
-    if (!getOutput("amount_due") && amountDue.has(chCode)) setOutput("amount_due", formatGeneralNumber(amountDue.get(chCode)));
-    if (!getOutput("cms_id") && cmsMap.has(chCode)) setOutput("cms_id", cmsMap.get(chCode));
+    if (version !== "FCL" && !getOutput("amount_due") && amountDue.has(chCode)) setOutput("amount_due", formatGeneralNumber(amountDue.get(chCode)));
+    if (version === "MC2" && requiresCmsIdForBank(sourceBank) && !getOutput("cms_id") && cmsMap.has(chCode)) {
+      setOutput("cms_id", cmsMap.get(chCode));
+    }
     if (!getOutput("final_area")) setOutput("final_area", getOutput("area"));
     const area = getOutput("area").trim().toUpperCase();
     setOutput("area_cluster", AREA_MAPPING[area] || "");
@@ -381,8 +393,7 @@ async function processVrp() {
     setOutput("pullout_date", formatDate(getOutput("pullout_date"), "MM/DD/YYYY"));
     if (version === "FCL") {
       setOutput("endorsement_date", "");
-      const fclAmountDue = getOutput("amount_due") || amountDue.get(chCode);
-      if (fclAmountDue) setOutput("amount_due", formatGeneralNumber(fclAmountDue));
+      setOutput("amount_due", "");
       setOutput("visit_type", "OTS");
     } else if (SPECIAL_MC2_BANKS.has(sourceBank)) {
       setOutput("visit_type", "REGULAR");
@@ -419,6 +430,7 @@ async function processVrp() {
     const missingCmsRows = outputRows.filter((row, index) => {
       const sourceBank = findSourceValue(filtered[index].row, COLUMN_ALIASES.bank).toUpperCase();
       if (SPECIAL_MC2_BANKS.has(sourceBank)) return false;
+      if (!requiresCmsIdForBank(sourceBank)) return false;
       const cmsId = String(row[cmsHeader] ?? "").trim();
       return !cmsId || ["NAN", "NONE", "NULL"].includes(cmsId.toUpperCase());
     });

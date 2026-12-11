@@ -173,8 +173,6 @@ if selected_tool == "VRP Mapper":
                 pass
         return {}
 
-    cms_mapping = load_cms_data()
-
     @st.cache_data
     def load_amounts_data():
         ref_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "amounts.csv")
@@ -415,7 +413,7 @@ if selected_tool == "VRP Mapper":
 
         time.sleep(0.2)
 
-        progress_bar.progress(60, text="Calculating constants, amounts, and CMS IDs...")
+        progress_bar.progress(60, text="Calculating constants and amounts...")
 
         # --- Determine bank value EARLY (needed for CMS ID validation) ---
         if version == "MC2":
@@ -442,10 +440,10 @@ if selected_tool == "VRP Mapper":
         if 'ch_code' in matched_cols:
             ch_codes = df_out['ch_code'].astype(str).str.strip().str.upper()
             df_out['amount_due'] = ch_codes.map(amounts_due_mapping).fillna('0')
-            df_out['cms_id'] = ch_codes.map(cms_mapping).fillna('')
 
-            # ✅ CMS ID is ONLY required when bank is PIF HOME LOAN
             if bank_val == "PIF HOME LOAN":
+                cms_mapping = load_cms_data()
+                df_out['cms_id'] = ch_codes.map(cms_mapping).fillna('')
                 blank_cms_mask = df_out['cms_id'] == ''
                 if blank_cms_mask.any():
                     missing_ch_codes = sorted(
@@ -461,6 +459,8 @@ if selected_tool == "VRP Mapper":
                         f"➡️ Please update `cmd_id.xlsx` with the missing CMS ID(s) and re-run the process."
                     )
                     st.stop()
+            else:
+                df_out['cms_id'] = ''
         else:
             df_out['amount_due'] = '0'
             df_out['cms_id'] = ''
