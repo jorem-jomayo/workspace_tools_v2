@@ -19,7 +19,8 @@ const TEMPLATE_FILE = "demand_letter_template.csv";
 const CMS_FILE = "cmd_id.xlsx";
 const AMOUNTS_FILE = "amounts.csv";
 const SPECIAL_MC2_BANKS = new Set(["CBS HOUSING LOAN", "SBC HOME LOAN"]);
-const CMS_ID_REQUIRED_MC2_BANK = "PIF HOME LOAN";
+const CMS_SKIP_BANKS_KEY = "vrpCmsSkipBanks";
+const DEFAULT_CMS_SKIP_BANKS = ["CBS HOUSING LOAN", "SBC HOME LOAN", "PIF PROVIDENT"];
 const AREA_MAPPING = {
   ABRA: "NORTH LUZON", AURORA: "NORTH LUZON", BATAAN: "NORTH LUZON",
   BENGUET: "NORTH LUZON", BULACAN: "NORTH LUZON", CAGAYAN: "NORTH LUZON",
@@ -136,8 +137,26 @@ function findSourceValue(record, aliases) {
   return key === undefined ? "" : String(record[key] ?? "").trim();
 }
 
+function normalizeBankName(value) {
+  return String(value ?? "").trim().toUpperCase().replace(/\s+/g, " ");
+}
+
+function loadCmsSkipBanks() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CMS_SKIP_BANKS_KEY) || "null");
+    if (Array.isArray(saved)) return [...new Set(saved.map(normalizeBankName).filter(Boolean))];
+  } catch {}
+  return [...DEFAULT_CMS_SKIP_BANKS];
+}
+
+function saveCmsSkipBanks(banks) {
+  try { localStorage.setItem(CMS_SKIP_BANKS_KEY, JSON.stringify(banks)); } catch {}
+}
+
+let cmsSkipBanks = loadCmsSkipBanks();
+
 function requiresCmsIdForBank(value) {
-  return String(value ?? "").trim().toUpperCase().replace(/\s+/g, " ") === CMS_ID_REQUIRED_MC2_BANK;
+  return !cmsSkipBanks.includes(normalizeBankName(value));
 }
 
 function findSourceValueOrColumn(record, aliases, columnIndex) {
@@ -429,7 +448,6 @@ async function processVrp() {
     if (!cmsHeader) throw new Error(`${TEMPLATE_FILE} is missing the cms_id output column.`);
     const missingCmsRows = outputRows.filter((row, index) => {
       const sourceBank = findSourceValue(filtered[index].row, COLUMN_ALIASES.bank).toUpperCase();
-      if (SPECIAL_MC2_BANKS.has(sourceBank)) return false;
       if (!requiresCmsIdForBank(sourceBank)) return false;
       const cmsId = String(row[cmsHeader] ?? "").trim();
       return !cmsId || ["NAN", "NONE", "NULL"].includes(cmsId.toUpperCase());
@@ -1291,6 +1309,77 @@ fieldBankDialog.addEventListener("close", () => {
     updateFieldBankSummary();
   }
   fieldSettingsToggle.focus();
+});
+const vrpSettingsToggle = document.getElementById("vrp-settings-toggle");
+const vrpCmsDialog = document.getElementById("vrp-cms-dialog");
+const vrpCmsInput = document.getElementById("vrp-cms-bank-name");
+const vrpCmsList = document.getElementById("vrp-cms-skip-list");
+let pendingCmsSkipBanks = [];
+function renderCmsSkipBanks() {
+  vrpCmsList.replaceChildren();
+  if (!pendingCmsSkipBanks.length) {
+    const empty = document.createElement("li");
+    empty.className = "vrp-bank-empty";
+    empty.textContent = "No banks are skipped. Every bank requires a CMS ID.";
+    vrpCmsList.append(empty);
+    return;
+  }
+  for (const bank of pendingCmsSkipBanks) {
+    const item = document.createElement("li");
+    const name = document.createElement("span");
+    name.textContent = bank;
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "button button-secondary";
+    remove.textContent = "Delete";
+    remove.setAttribute("aria-label", `Delete ${bank}`);
+    remove.addEventListener("click", () => {
+      pendingCmsSkipBanks = pendingCmsSkipBanks.filter((entry) => entry !== bank);
+      renderCmsSkipBanks();
+    });
+    item.append(name, remove);
+    vrpCmsList.append(item);
+  }
+}
+function addPendingCmsSkipBank() {
+  const bank = normalizeBankName(vrpCmsInput.value);
+  if (!bank) return;
+  if (!pendingCmsSkipBanks.includes(bank)) pendingCmsSkipBanks.push(bank);
+  vrpCmsInput.value = "";
+  renderCmsSkipBanks();
+  vrpCmsInput.focus();
+}
+vrpSettingsToggle.addEventListener("click", () => {
+  pendingCmsSkipBanks = [...cmsSkipBanks];
+  renderCmsSkipBanks();
+  vrpCmsInput.value = "";
+  vrpCmsDialog.returnValue = "cancel";
+  vrpSettingsToggle.setAttribute("aria-expanded", "true");
+  vrpCmsDialog.showModal();
+});
+document.getElementById("vrp-cms-add").addEventListener("click", addPendingCmsSkipBank);
+vrpCmsInput.addEventListener("keydown", (event) => {
+  if (event.key !== "Enter") return;
+  event.preventDefault();
+  addPendingCmsSkipBank();
+});
+document.getElementById("vrp-cms-dialog-x").addEventListener("click", () => vrpCmsDialog.close("cancel"));
+document.getElementById("vrp-cms-cancel").addEventListener("click", () => vrpCmsDialog.close("cancel"));
+document.getElementById("vrp-cms-apply").addEventListener("click", () => {
+  addPendingCmsSkipBank();
+  vrpCmsDialog.close("apply");
+});
+document.getElementById("vrp-cms-reset").addEventListener("click", () => {
+  pendingCmsSkipBanks = [...DEFAULT_CMS_SKIP_BANKS];
+  renderCmsSkipBanks();
+});
+vrpCmsDialog.addEventListener("close", () => {
+  vrpSettingsToggle.setAttribute("aria-expanded", "false");
+  if (vrpCmsDialog.returnValue === "apply") {
+    cmsSkipBanks = [...pendingCmsSkipBanks];
+    saveCmsSkipBanks(cmsSkipBanks);
+  }
+  vrpSettingsToggle.focus();
 });
 document.getElementById("esign-form").addEventListener("submit", (event) => {
   event.preventDefault();
