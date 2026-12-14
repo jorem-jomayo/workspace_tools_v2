@@ -19,10 +19,12 @@ const STATIC_FILES = new Map([
   ["/", ["index.html", "text/html; charset=utf-8"]],
   ["/index.html", ["index.html", "text/html; charset=utf-8"]],
   ["/app.js", ["app.js", "text/javascript; charset=utf-8"]],
+  ["/data-tools.js", ["data-tools.js", "text/javascript; charset=utf-8"]],
   ["/field-result-worker.js", ["field-result-worker.js", "text/javascript; charset=utf-8"]],
   ["/demand_letter_template.csv", ["demand_letter_template.csv", "text/csv; charset=utf-8"]],
   ["/cmd_id.xlsx", ["cmd_id.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"]],
-  ["/amounts.csv", ["amounts.csv", "text/csv; charset=utf-8"]]
+  ["/amounts.csv", ["amounts.csv", "text/csv; charset=utf-8"]],
+  ["/email-areas.json", ["email-areas.json", "application/json; charset=utf-8"]]
 ]);
 const MIME_TYPES = new Map([
   [".js", "text/javascript; charset=utf-8"],
@@ -323,7 +325,7 @@ function resolveStaticPath(urlPath) {
   const filename = path.resolve(ROOT, relativePath);
   if (!filename.startsWith(`${ROOT}${path.sep}`)) return null;
   if (relativePath.startsWith("vendor/") &&
-      !["vendor/xlsx.full.min.js", "vendor/jszip.min.js"].includes(relativePath)) return null;
+      !["vendor/xlsx.full.min.js", "vendor/jszip.min.js", "vendor/exceljs.min.js"].includes(relativePath)) return null;
   if (relativePath.startsWith("assets/") &&
       !relativePath.startsWith("assets/fonts/") &&
       relativePath !== "assets/workspace-tools-icon.svg") return null;

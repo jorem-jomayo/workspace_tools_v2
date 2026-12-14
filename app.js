@@ -12,6 +12,22 @@ const toolDetails = {
   esign: {
     title: "E-SIGN FIXER",
     subtitle: "Prepare individual transparent signature images from a scanned page."
+  },
+  summary: {
+    title: "For Summary Template",
+    subtitle: "Fix your INDEXONE file so it becomes your SUMMARY TEMPLATE."
+  },
+  email: {
+    title: "Email Lookup",
+    subtitle: "Paste the FINAL area names and copy the unique email addresses."
+  },
+  refcode: {
+    title: "Get Reference Code",
+    subtitle: "Extract the file from DLX and get the correct REFERENCE CODE."
+  },
+  pifendo: {
+    title: "PIF NEW ENDO Mapper",
+    subtitle: "Generate SUMMARY PIF HOMELOAN NEW ENDO from your PIF Excel file."
   }
 };
 

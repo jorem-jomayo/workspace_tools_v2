@@ -48,9 +48,20 @@ The browser tab title shows the Lark record count, and the tab icon displays a r
 - **Field Result:** uploads the selected `.xlsx` workbook to the local Node server, which uses Python `openpyxl` read-only mode to stream the `RESULT` sheet row by row and writes a formatted workbook plus `fieldman.csv` to temporary storage. Select **PIF** (only rows whose bank name in source column AG is exactly “PIF HOME LOAN”) or **ALL CAMPAIGN** in settings before processing; the Process button stays disabled until a choice is made. Selecting either campaign clears any exact-bank filter so **ALL CAMPAIGN** includes every bank. The selection is sent as both a query parameter and a header so proxies that remove custom headers do not silently change the campaign. You can also enter an exact bank name from source column AG to process only that bank; bank names are not loaded from the workbook. The result notice identifies the campaign used, and the app checks that the server reports the same campaign before displaying output. Restart `npm.cmd start` after updating the server or Python processor. The browser only receives the first 100 preview rows. Uploads are limited to 512 MB; actual processing time depends on workbook contents and device performance. Output files expire after 30 minutes. GitHub Pages has no processing backend and uses the browser-only fallback for smaller workbooks.
 - **E-SIGN FIXER:** detects signatures on a PNG/JPG page and downloads transparent PNGs in a ZIP file and a Word document.
 
+## Data Utilities tools
+
+Four more browser-only tools sit under **Data Utilities** in the sidebar. Their code is in `data-tools.js`; every element id is prefixed (`sm-`, `em-`, `rc-`, `pe-`) so they never clash with the other tools.
+
+- **For Summary Template:** loads an INDEXONE Excel/CSV file and fixes it into the SUMMARY TEMPLATE (address type, NCR areas, municipality). The AUTOFIELD DATE uses your local date. The exported workbook uses Calibri size 9.
+- **Email Lookup:** paste FINAL area names and copy the unique email addresses. The area-to-email list is read from `email-areas.json` (next to `index.html`). It is private data and is ignored by Git; see `email-areas.example.json` for the format.
+- **Get Reference Code:** loads a DLX extraction, adds Address Type and UNIQ, and finds Doc Codes for pasted UNIQ values.
+- **PIF NEW ENDO Mapper:** generates `SUMMARY PIF HOMELOAN NEW ENDO` from a PIF Excel file. It uses ExcelJS from `vendor/exceljs.min.js` (license in `vendor/exceljs.LICENSE.txt`).
+
+Restart `npm.cmd start` after adding these files so the server can serve `data-tools.js`, `email-areas.json`, and `vendor/exceljs.min.js`.
+
 ## Publish the static tools with GitHub Pages
 
-GitHub Pages can host the browser-only tools, but it cannot run the local Lark API server. The automatic Lark notifications work only when the protected Node server is running through the forwarded port (or when a separately secured production backend is configured). Do not publish private reference files such as `cmd_id.xlsx` or `amounts.csv` to a public repository.
+GitHub Pages can host the browser-only tools, but it cannot run the local Lark API server. The automatic Lark notifications work only when the protected Node server is running through the forwarded port (or when a separately secured production backend is configured). Do not publish private reference files such as `cmd_id.xlsx`, `amounts.csv`, or `email-areas.json` to a public repository.
 
 The checked-in browser libraries and their licenses are in `vendor/`; local fonts are in `assets/fonts/`.
 
