@@ -6,14 +6,20 @@ Browser-based file tools. VRP Mapper and E-SIGN process in the browser; Field Re
 
 1. Fill in `.dev.vars` (already created locally with the app ID and table/view IDs from your link). Replace `LARK_APP_SECRET` with the **rotated** secret. If `.dev.vars` is missing, copy `.dev.vars.example` first.
 2. Keep `.dev.vars` private. It is ignored by Git. Never paste the app secret or dashboard password into chat or commit them.
-3. Install the Field Result streaming processor dependency once:
+3. If you are using PowerShell outside VS Code, first go to the project folder:
+
+   ```powershell
+   cd "C:\Admin Folder\FORMULAS\Workspace-Tools-main"
+   ```
+
+4. Install the Field Result streaming processor dependency once:
 
    ```powershell
    python -m pip install -r requirements.txt
    ```
 
-4. In the Lark custom app, enable and publish `wiki:wiki:readonly` and either `bitable:app:readonly` or `base:record:retrieve`. The Bitable must also be shared with the custom app: in the Base's **Share / Manage permissions**, add the app and grant read access to the target table/view. If advanced permissions are on, grant the app the required role on that Base/table as well. A user being signed in to Lark in the browser does not grant these permissions to the server-side app identity.
-5. Start the server from the project folder:
+5. In the Lark custom app, enable and publish `wiki:wiki:readonly` and either `bitable:app:readonly` or `base:record:retrieve`. The Bitable must also be shared with the custom app: in the Base's **Share / Manage permissions**, add the app and grant read access to the target table/view. If advanced permissions are on, grant the app the required role on that Base/table as well. A user being signed in to Lark in the browser does not grant these permissions to the server-side app identity.
+6. Start the server from the project folder:
 
    ```powershell
    npm.cmd start

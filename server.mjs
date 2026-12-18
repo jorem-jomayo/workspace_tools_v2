@@ -22,6 +22,7 @@ const STATIC_FILES = new Map([
   ["/data-tools.js", ["data-tools.js", "text/javascript; charset=utf-8"]],
   ["/field-result-worker.js", ["field-result-worker.js", "text/javascript; charset=utf-8"]],
   ["/demand_letter_template.csv", ["demand_letter_template.csv", "text/csv; charset=utf-8"]],
+  ["/dl_assignment_template.csv", ["dl_assignment_template.csv", "text/csv; charset=utf-8"]],
   ["/cmd_id.xlsx", ["cmd_id.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"]],
   ["/amounts.csv", ["amounts.csv", "text/csv; charset=utf-8"]],
   ["/email-areas.json", ["email-areas.json", "application/json; charset=utf-8"]]

@@ -323,6 +323,8 @@
     .panel-heading { display: flex; align-items: flex-start; gap: 13px; margin-bottom: 22px; }
     .field-settings-toggle { width: 36px; height: 36px; flex: 0 0 auto; margin-left: auto; padding: 0; border-radius: 50%; }
     .field-settings-toggle .icon { width: 18px; height: 18px; }
+    .panel-heading-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; margin-left: auto; }
+    .panel-heading-actions .field-settings-toggle { margin-left: 0; }
     .panel-icon {
       display: grid;
       width: 40px;
@@ -700,9 +702,12 @@
                 <h2>VRP Account Template Mapper</h2>
                 <p>Choose a version, add source files, and optionally filter by reference code.</p>
               </div>
-              <button class="button button-secondary field-settings-toggle" id="vrp-settings-toggle" type="button" aria-label="VRP Mapper settings" title="Settings" aria-expanded="false" aria-controls="vrp-cms-dialog">
-                <svg class="icon" aria-hidden="true"><use href="#icon-settings"></use></svg>
-              </button>
+              <div class="panel-heading-actions">
+                <a class="button button-secondary button-green-link" href="dl_assignment_template.csv" download="dl_assignment_template.csv">Bulk Template</a>
+                <button class="button button-secondary field-settings-toggle" id="vrp-settings-toggle" type="button" aria-label="VRP Mapper settings" title="Settings" aria-expanded="false" aria-controls="vrp-cms-dialog">
+                  <svg class="icon" aria-hidden="true"><use href="#icon-settings"></use></svg>
+                </button>
+              </div>
             </div>
 
             <form id="vrp-form">
