@@ -664,7 +664,7 @@ function downloadUrl(url, filename) {
 
 async function processFieldResultInBrowser(file, fieldFilters = {}) {
   const { outputArray, previewRows, totalRows, extraCsvBlob } = await new Promise((resolve, reject) => {
-    const fieldWorker = new Worker("field-result-worker.js?v=12");
+    const fieldWorker = new Worker("field-result-worker.js?v=13");
     fieldWorker.onmessage = ({ data }) => {
       if (data.type === "error") {
         fieldWorker.terminate();

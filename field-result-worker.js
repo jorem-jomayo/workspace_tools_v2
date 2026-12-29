@@ -3,17 +3,30 @@ importScripts("vendor/xlsx.full.min.js", "vendor/jszip.min.js");
 const PREVIEW_ROW_LIMIT = 100;
 const OUTPUT_COLUMNS = [41, 2, 3, 4, 27, 32, 36, 26];
 
+function usDateString(year, month, day) {
+  return `${String(month).padStart(2, "0")}/${String(day).padStart(2, "0")}/${year}`;
+}
+
 function formatExcelDate(value) {
   if (value == null || value === "") return value;
-  if (typeof value === "number") {
-    const date = XLSX.SSF.parse_date_code(value);
-    if (date) return new Date(Date.UTC(date.y, date.m - 1, date.d));
+  // SheetJS (cellDates) returns date cells as local-midnight Date objects, so read them with local getters.
+  // Using UTC getters here shows the previous day in timezones ahead of UTC (for example Manila, UTC+8).
+  if (value instanceof Date) {
+    return Number.isFinite(value.getTime())
+      ? usDateString(value.getFullYear(), value.getMonth() + 1, value.getDate())
+      : "";
   }
-  const text = String(value).trim();
-  if (!/^\d{4}-\d{2}-\d{2}(?: \d{2}:\d{2}:\d{2}(?:\.\d+)?)?$/.test(text)
-    && !/^\d{1,2}\/\d{1,2}\/\d{4}(?: \d{2}:\d{2}:\d{2}(?:\.\d+)?)?$/.test(text)) return value;
-  const parsed = new Date(text);
-  return Number.isFinite(parsed.getTime()) ? parsed : value;
+  if (typeof value !== "string") return value;
+  const text = value.trim();
+  let match = /^(\d{4})-(\d{2})-(\d{2})(?: \d{2}:\d{2}:\d{2}(?:\.\d+)?)?$/.exec(text);
+  let year, month, day;
+  if (match) [, year, month, day] = match;
+  else {
+    match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?: \d{2}:\d{2}:\d{2}(?:\.\d+)?)?$/.exec(text);
+    if (!match) return value;
+    [, month, day, year] = match;
+  }
+  return month >= 1 && month <= 12 && day >= 1 && day <= 31 ? usDateString(year, month, day) : value;
 }
 
 function dateToUsString(value) {
